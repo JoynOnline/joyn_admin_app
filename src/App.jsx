@@ -13,6 +13,8 @@ import Config from './pages/Config'
 import Demo from './pages/Demo'
 import Compliance from './pages/Compliance'
 import Audit from './pages/Audit'
+import UsersPage from './pages/users/UsersPage'
+import UserDetailsPage from './pages/users/UserDetailsPage'
 
 function NotConnected() { return <section className="card"><h2>Not connected yet</h2><p>This module is not enabled for production. No demo data or actions are available here.</p></section> }
 
@@ -25,6 +27,8 @@ export default function App() {
         <Route index element={MOCK ? <Dashboard /> : <Navigate to="/tenants" replace />} />
         <Route path="tenants" element={<Tenants />} />
         <Route path="tenants/:id" element={<TenantDetail />} />
+        <Route path="users" element={<UsersPage />} />
+        <Route path="users/:userId" element={<UserDetailsPage />} />
         <Route path="sync" element={MOCK ? <Sync /> : <NotConnected />} />
         <Route path="notifications" element={MOCK ? <Notifications /> : <NotConnected />} />
         <Route path="support" element={MOCK ? <Support /> : <NotConnected />} />

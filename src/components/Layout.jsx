@@ -18,9 +18,9 @@ export function Layout() {
   if (!admin) return <Navigate to="/login" replace />
   const items = NAV
   const cur = NAV.find((n) => (n.to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(n.to)))
-  const detail = loc.pathname.startsWith('/tenants/')
+  const detail = loc.pathname.startsWith('/tenants/') || loc.pathname.startsWith('/users/')
   const title = custom || cur?.label || 'Joyn admin'
-  const sub = detail ? 'Business detail' : cur?.sub
+  const sub = loc.pathname.startsWith('/users/') ? 'User detail' : detail ? 'Business detail' : cur?.sub
   const bottom = ['dashboard', 'tenants', 'support', 'notifications'].map((k) => items.find((n) => n.key === k)).filter(Boolean)
   const links = () => {
     let last = ''
@@ -49,7 +49,7 @@ export function Layout() {
       <div className="main">
         <header className="top">
           {mobile && detail
-            ? <Link to="/tenants" className="ibtn back" aria-label="Back"><Icon name="back" /></Link>
+            ? <Link to={loc.pathname.startsWith('/users/') ? '/users' : '/tenants'} className="ibtn back" aria-label="Back"><Icon name="back" /></Link>
             : <button className="ibtn burger" aria-label="Open menu" onClick={() => setOpen(true)}><Icon name="menu" /></button>}
           <div className="ttl"><h1>{title}</h1>{sub && <p>{sub}</p>}</div>
         </header>
