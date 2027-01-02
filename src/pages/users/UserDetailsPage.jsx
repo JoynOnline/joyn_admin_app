@@ -12,7 +12,7 @@ export default function UserDetailsPage() {
   const { setTitle } = useOutletContext();
   const [user, reload, error] = useApi(() => getUser(userId), [userId]);
   useEffect(() => {
-    if (user) setTitle(user.fullName || user.name);
+    if (user) setTitle(user.name || "Unnamed user");
   }, [user, setTitle]);
   if (error)
     return (

@@ -1,230 +1,127 @@
-// Static users data for the first UI release. Backend integration can be added
-// later without changing the Users screens or their response shape.
-const mockUsers = [
-  {
-    id: 768,
-    name: "Ava Jones",
-    email: "lline@yandex.ru",
-    phone: "+91 98125 82105",
-    businesses: 2,
-    registeredAt: "2026-07-28",
-    lastActive: "2026-12-22",
-    status: "ACTIVE",
-    loginMethod: "Google",
-    emailVerified: false,
-    phoneVerified: true,
-    avatar: "",
-  },
-  {
-    id: 854,
-    name: "Samuel Young",
-    email: "ahana@mail.ru",
-    phone: "+91 98210 44521",
-    businesses: 1,
-    registeredAt: "2026-07-01",
-    lastActive: "2026-12-18",
-    status: "ACTIVE",
-    loginMethod: "Apple",
-    emailVerified: false,
-    phoneVerified: true,
-    avatar: "",
-  },
-  {
-    id: 992,
-    name: "Lincoln Rogers",
-    email: "seannand@mail.ru",
-    phone: "+91 98125 88210",
-    businesses: 0,
-    registeredAt: "2026-08-08",
-    lastActive: "2026-12-10",
-    status: "ACTIVE",
-    loginMethod: "Phone",
-    emailVerified: false,
-    phoneVerified: false,
-    avatar: "",
-  },
-  {
-    id: 523,
-    name: "Claire Peterson",
-    email: "clairel@gmail.com",
-    phone: "+91 98765 41230",
-    businesses: 3,
-    registeredAt: "2026-01-03",
-    lastActive: "2026-11-03",
-    status: "ACTIVE",
-    loginMethod: "Google",
-    emailVerified: true,
-    phoneVerified: true,
-    avatar: "",
-  },
-  {
-    id: 875,
-    name: "Christopher James",
-    email: "qamah0@mail.ru",
-    phone: "+91 98120 78110",
-    businesses: 0,
-    registeredAt: "2026-05-14",
-    lastActive: null,
-    status: "BLOCKED",
-    loginMethod: "Phone",
-    emailVerified: false,
-    phoneVerified: false,
-    avatar: "",
-  },
-  {
-    id: 778,
-    name: "Oliver Roberts",
-    email: "mjolcoto@mail.ru",
-    phone: "+91 99123 78110",
-    businesses: 2,
-    registeredAt: "2026-02-21",
-    lastActive: "2026-12-21",
-    status: "ACTIVE",
-    loginMethod: "Google",
-    emailVerified: true,
-    phoneVerified: true,
-    avatar: "",
-  },
-  {
-    id: 367,
-    name: "Ethan Hernandez",
-    email: "xteriors@gmail.com",
-    phone: "+91 98001 31004",
-    businesses: 1,
-    registeredAt: "2026-11-08",
-    lastActive: "2026-11-20",
-    status: "INACTIVE",
-    loginMethod: "Phone",
-    emailVerified: true,
-    phoneVerified: false,
-    avatar: "",
-  },
-  {
-    id: 1000,
-    name: "Christian Brooks",
-    email: "maka@yandex.ru",
-    phone: "+91 98989 11002",
-    businesses: 0,
-    registeredAt: "2026-09-26",
-    lastActive: "2026-12-22",
-    status: "ACTIVE",
-    loginMethod: "Apple",
-    emailVerified: false,
-    phoneVerified: true,
-    avatar: "",
-  },
-];
+// Users data for the Users pages. Live data comes from the backend (see http.js);
+// sample data is used only in mock mode.
+import { http, MOCK } from "../api/http";
+import { userMock } from "./userMock";
 
-const clone = (value) => JSON.parse(JSON.stringify(value));
-const matches = (user, filters) => {
-  const query = filters.q.trim().toLowerCase();
-  const today = new Date();
-  const daysAgo = (date) =>
-    date ? Math.floor((today - new Date(date)) / 86400000) : null;
-  const registrationAge = daysAgo(user.registeredAt);
-  const lastActiveAge = daysAgo(user.lastActive);
-  const registrationMatches =
-    !filters.registeredDate ||
-    filters.registeredDate === "All" ||
-    (filters.registeredDate === "Today" && registrationAge === 0) ||
-    (filters.registeredDate === "Last 7 Days" &&
-      registrationAge >= 0 &&
-      registrationAge <= 7) ||
-    (filters.registeredDate === "Last 30 Days" &&
-      registrationAge >= 0 &&
-      registrationAge <= 30) ||
-    (filters.registeredDate === "Custom Range" &&
-      (!filters.registeredDateFrom ||
-        user.registeredAt >= filters.registeredDateFrom) &&
-      (!filters.registeredDateTo ||
-        user.registeredAt <= filters.registeredDateTo));
-  const lastActiveMatches =
-    !filters.lastActive ||
-    filters.lastActive === "All" ||
-    (filters.lastActive === "Never Active" && !user.lastActive) ||
-    (filters.lastActive === "Today" && lastActiveAge === 0) ||
-    (filters.lastActive === "Last 7 Days" &&
-      lastActiveAge >= 0 &&
-      lastActiveAge <= 7) ||
-    (filters.lastActive === "Last 30 Days" &&
-      lastActiveAge >= 0 &&
-      lastActiveAge <= 30);
-  return (
-    (!query ||
-      [user.name, user.email, user.phone]
-        .join(" ")
-        .toLowerCase()
-        .includes(query)) &&
-    (filters.status === "All" ||
-      user.status === filters.status.toUpperCase()) &&
-    registrationMatches &&
-    (filters.businesses === "All" ||
-      (filters.businesses === "Has Business"
-        ? user.businesses > 0
-        : user.businesses === 0)) &&
-    (filters.loginMethod === "All" ||
-      user.loginMethod === filters.loginMethod) &&
-    (filters.emailVerification === "All" ||
-      (filters.emailVerification === "Verified"
-        ? user.emailVerified
-        : !user.emailVerified)) &&
-    (filters.mobileVerification === "All" ||
-      (filters.mobileVerification === "Verified"
-        ? user.phoneVerified
-        : !user.phoneVerified)) &&
-    lastActiveMatches
-  );
-};
+const PAGE_MAX = 100; // the most rows the API returns at once
 
-const summary = () => ({
-  total: mockUsers.length,
-  active: mockUsers.filter((u) => u.status === "ACTIVE").length,
-  newUsers: mockUsers.filter(
-    (u) => Date.now() - new Date(u.registeredAt) <= 30 * 86400000,
-  ).length,
-});
-
-export async function listUsers(filters = {}) {
-  const rows = mockUsers.filter((user) => matches(user, filters));
-  const sorted = [...rows].sort((a, b) => {
-    const av = a[filters.sortBy] ?? "";
-    const bv = b[filters.sortBy] ?? "";
-    return (
-      String(av).localeCompare(String(bv), undefined, { numeric: true }) *
-      (filters.sortDir === "desc" ? -1 : 1)
-    );
+// Dates are India days, the same as the API uses.
+const indiaDay = (daysAgo = 0) =>
+  new Date(Date.now() - daysAgo * 86400000).toLocaleDateString("en-CA", {
+    timeZone: "Asia/Kolkata",
   });
-  const page = Number(filters.page) || 1;
-  const limit = Number(filters.limit) || 8;
-  return new Promise((resolve) =>
-    setTimeout(
-      () =>
-        resolve({
-          rows: clone(sorted.slice((page - 1) * limit, page * limit)),
-          total: rows.length,
-          summary: summary(),
-        }),
-      120,
-    ),
-  );
+const registered = (f) => {
+  switch (f.registeredDate) {
+    case "Today":
+      return { registeredFrom: indiaDay() };
+    case "Last 7 Days":
+      return { registeredFrom: indiaDay(7) };
+    case "Last 30 Days":
+      return { registeredFrom: indiaDay(30) };
+    case "Custom Range":
+      return {
+        registeredFrom: f.registeredDateFrom,
+        registeredTo: f.registeredDateTo,
+      };
+    default:
+      return {};
+  }
+};
+const pick = (map, value) => map[value] || "";
+const VERIFIED = { Verified: "true", Unverified: "false" };
+
+function paged(r, what) {
+  if (!Array.isArray(r.data) || !r.summary || !Number.isInteger(r.total))
+    throw new Error(`Invalid ${what} response.`);
+  return { rows: r.data, total: r.total, summary: r.summary };
 }
 
+const path = (userId, rest = "") =>
+  "/admin/users/" + encodeURIComponent(userId) + rest;
+
+// GET /admin/users
+export async function listUsers(filters = {}) {
+  if (MOCK) return userMock.list(filters);
+  const r = await http("/admin/users", {
+    query: {
+      q: filters.q,
+      status: pick({ Active: "active", Inactive: "inactive" }, filters.status),
+      hasBusiness: pick(
+        { "Has Business": "true", "No Business": "false" },
+        filters.businesses,
+      ),
+      loginMethod: pick(
+        { Google: "google", Phone: "phone" },
+        filters.loginMethod,
+      ),
+      emailVerified: pick(VERIFIED, filters.emailVerification),
+      phoneVerified: pick(VERIFIED, filters.mobileVerification),
+      lastActive: pick(
+        {
+          Today: "today",
+          "Last 7 Days": "7d",
+          "Last 30 Days": "30d",
+          "Never Active": "never",
+        },
+        filters.lastActive,
+      ),
+      ...registered(filters),
+      sortBy: filters.sortBy,
+      sortDir: filters.sortDir,
+      page: filters.page,
+      limit: filters.limit,
+    },
+  });
+  return paged(r, "user list");
+}
+
+// GET /admin/users/:id
 export async function getUser(userId) {
-  const user = mockUsers.find((item) => String(item.id) === String(userId));
-  if (!user) throw new Error("User not found.");
-  return new Promise((resolve) =>
-    setTimeout(
-      () =>
-        resolve(
-          clone({
-            ...user,
-            fullName: user.name,
-            activity: [],
-            authentication: [],
-            accountHistory: [],
-          }),
-        ),
-      120,
-    ),
-  );
+  if (MOCK) return userMock.get(userId);
+  const r = await http(path(userId));
+  if (!r.data?.id || !r.data.stats) throw new Error("Invalid user response.");
+  return r.data;
+}
+
+// GET /admin/users/:id/businesses   (every business the user owns)
+export async function getUserBusinesses(userId) {
+  if (MOCK) return userMock.businesses(userId);
+  const r = await http(path(userId, "/businesses"));
+  if (!Array.isArray(r.data)) throw new Error("Invalid business list response.");
+  return r.data;
+}
+
+// GET /admin/users/:id/activity
+export async function getUserActivity(userId, f) {
+  if (MOCK) return userMock.activity(userId, f);
+  const r = await http(path(userId, "/activity"), {
+    query: { ...f, types: f.types.join(",") },
+  });
+  return { ...paged(r, "activity"), businesses: r.businesses || [] };
+}
+
+// GET /admin/users/:id/logins
+export async function getUserLogins(userId, f) {
+  if (MOCK) return userMock.logins(userId, f);
+  const all = (v) => (v === "All" ? "" : v);
+  const r = await http(path(userId, "/logins"), {
+    query: {
+      ...f,
+      methods: f.methods.join(","),
+      status: all(f.status).toLowerCase(),
+      platform: all(f.platform),
+      device: all(f.device),
+    },
+  });
+  return paged(r, "login history");
+}
+
+// Every row that matches, for CSV export. `load` is called with { page, limit }.
+export async function fetchAll(load) {
+  const rows = [];
+  for (let page = 1; ; page++) {
+    const r = await load({ page, limit: PAGE_MAX });
+    rows.push(...r.rows);
+    if (!r.rows.length || rows.length >= r.total) return rows;
+  }
 }

@@ -156,6 +156,20 @@ const KIND = {
 export const kindOf = (s) => KIND[s] || "";
 export const labelOf = (s) => s.charAt(0) + s.slice(1).toLowerCase();
 
+// 9812582105 -> +91 98125 82105. Never cut off, never wrapped.
+export function phoneText(p) {
+  if (!p) return "-";
+  const d = String(p).replace(/\D/g, "");
+  const t = d.length === 12 && d.startsWith("91") ? d.slice(2) : d;
+  return t.length === 10 ? `+91 ${t.slice(0, 5)} ${t.slice(5)}` : String(p);
+}
+
+// A spreadsheet treats a cell starting with = + - @ as a formula. Names are typed by users, so neutralise them.
+export const csvSafe = (v) =>
+  typeof v === "string" && /^[=+\-@\t\r]/.test(v) && !/^\+?[\d\s]+$/.test(v)
+    ? "'" + v
+    : v;
+
 export function downloadCsv(name, head, rows) {
   const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
   const blob = new Blob(

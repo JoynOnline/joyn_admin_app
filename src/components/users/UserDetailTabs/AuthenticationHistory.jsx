@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Activity,
@@ -8,15 +8,12 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronUp,
   CircleAlert,
   Clock3,
   Download,
   Filter,
-  Globe,
   Laptop,
   LockKeyhole,
-  MapPin,
   Monitor,
   Smartphone,
   ShieldCheck,
@@ -25,193 +22,35 @@ import {
   Search,
 } from "lucide-react";
 
-// =====================================================
-// STATIC DEMO DATA
-// Replace with API data when backend is ready.
-// =====================================================
+import { useDebounced } from "../../../hooks/useDebounced";
+import { csvSafe } from "../../../lib";
+import { fetchAll, getUserLogins } from "../../../services/userService";
+import { Loading, useAct, useApi } from "../../ui";
+import LoadError from "../LoadError";
+import Pager from "../Pager";
 
-const AUTH_DATA = [
-  {
-    id: "AUTH-1001",
-    method: "Google",
-    device: "Android",
-    platform: "Mobile App",
-    ip: "103.XX.XX.21",
-    location: "New Delhi, India",
-    date: "2026-12-23T10:30:00",
-    status: "Success",
-    appVersion: "1.0.6",
-    browser: "Android App",
-    os: "Android 14",
-    failureReason: "",
-    sessionId: "SES-2001",
-  },
-  {
-    id: "AUTH-1002",
-    method: "Phone",
-    device: "Android",
-    platform: "Mobile App",
-    ip: "103.XX.XX.21",
-    location: "New Delhi, India",
-    date: "2026-12-23T09:15:00",
-    status: "Failed",
-    appVersion: "1.0.6",
-    browser: "Android App",
-    os: "Android 14",
-    failureReason: "OTP verification failed",
-    sessionId: "N/A",
-  },
-  {
-    id: "AUTH-1003",
-    method: "Google",
-    device: "Windows",
-    platform: "Web",
-    ip: "49.XX.XX.12",
-    location: "Gurugram, India",
-    date: "2026-12-22T16:20:00",
-    status: "Success",
-    appVersion: "Web",
-    browser: "Chrome",
-    os: "Windows 11",
-    failureReason: "",
-    sessionId: "SES-2002",
-  },
-  {
-    id: "AUTH-1004",
-    method: "Email",
-    device: "iPhone",
-    platform: "Mobile App",
-    ip: "106.XX.XX.18",
-    location: "Noida, India",
-    date: "2026-12-21T12:45:00",
-    status: "Failed",
-    appVersion: "1.0.5",
-    browser: "iOS App",
-    os: "iOS 18",
-    failureReason: "Invalid credentials",
-    sessionId: "N/A",
-  },
-  {
-    id: "AUTH-1005",
-    method: "Apple",
-    device: "iPhone",
-    platform: "Mobile App",
-    ip: "106.XX.XX.18",
-    location: "Noida, India",
-    date: "2026-12-20T11:10:00",
-    status: "Success",
-    appVersion: "1.0.5",
-    browser: "iOS App",
-    os: "iOS 18",
-    failureReason: "",
-    sessionId: "SES-2003",
-  },
-  {
-    id: "AUTH-1006",
-    method: "Phone",
-    device: "Android",
-    platform: "Mobile App",
-    ip: "103.XX.XX.21",
-    location: "New Delhi, India",
-    date: "2026-12-19T15:30:00",
-    status: "Success",
-    appVersion: "1.0.5",
-    browser: "Android App",
-    os: "Android 14",
-    failureReason: "",
-    sessionId: "SES-2004",
-  },
-  {
-    id: "AUTH-1007",
-    method: "Email",
-    device: "Windows",
-    platform: "Web",
-    ip: "49.XX.XX.12",
-    location: "Gurugram, India",
-    date: "2026-12-18T14:20:00",
-    status: "Failed",
-    appVersion: "Web",
-    browser: "Chrome",
-    os: "Windows 11",
-    failureReason: "Incorrect password",
-    sessionId: "N/A",
-  },
-  {
-    id: "AUTH-1008",
-    method: "Google",
-    device: "Android",
-    platform: "Mobile App",
-    ip: "103.XX.XX.21",
-    location: "New Delhi, India",
-    date: "2026-12-17T10:00:00",
-    status: "Success",
-    appVersion: "1.0.5",
-    browser: "Android App",
-    os: "Android 14",
-    failureReason: "",
-    sessionId: "SES-2005",
-  },
-  {
-    id: "AUTH-1009",
-    method: "Phone",
-    device: "Android",
-    platform: "Mobile App",
-    ip: "103.XX.XX.21",
-    location: "New Delhi, India",
-    date: "2026-12-16T09:30:00",
-    status: "Failed",
-    appVersion: "1.0.5",
-    browser: "Android App",
-    os: "Android 14",
-    failureReason: "OTP expired",
-    sessionId: "N/A",
-  },
-  {
-    id: "AUTH-1010",
-    method: "Google",
-    device: "Windows",
-    platform: "Web",
-    ip: "49.XX.XX.12",
-    location: "Gurugram, India",
-    date: "2026-12-15T17:40:00",
-    status: "Success",
-    appVersion: "Web",
-    browser: "Chrome",
-    os: "Windows 11",
-    failureReason: "",
-    sessionId: "SES-2006",
-  },
-];
+const PAGE = 20;
+const EMPTY = {
+  methods: [],
+  status: "All",
+  platform: "All",
+  device: "All",
+  from: "",
+  to: "",
+};
 
-const SESSION_DATA = [
-  {
-    id: "SES-2001",
-    device: "Android",
-    platform: "Mobile App",
-    os: "Android 14",
-    ip: "103.XX.XX.21",
-    location: "New Delhi, India",
-    lastActivity: "23 Dec 2026, 10:30 AM",
-    loginMethod: "Google",
-    current: true,
-  },
-  {
-    id: "SES-2002",
-    device: "Windows",
-    platform: "Web",
-    os: "Windows 11",
-    ip: "49.XX.XX.12",
-    location: "Gurugram, India",
-    lastActivity: "22 Dec 2026, 04:20 PM",
-    loginMethod: "Google",
-    current: false,
-  },
-];
-
-const METHOD_OPTIONS = ["Google", "Apple", "Phone", "Email"];
+const METHOD_OPTIONS = ["Google", "Phone"];
 const STATUS_OPTIONS = ["All", "Success", "Failed"];
 const PLATFORM_OPTIONS = ["All", "Mobile App", "Web"];
-const DEVICE_OPTIONS = ["All", "Android", "iPhone", "Windows"];
+const DEVICE_OPTIONS = [
+  "All",
+  "Android",
+  "iPhone",
+  "iPad",
+  "Windows",
+  "Mac",
+  "Linux",
+];
 
 // =====================================================
 // HELPERS
@@ -238,7 +77,7 @@ function formatDateTime(date) {
 }
 
 function getDeviceIcon(device) {
-  if (device === "Android" || device === "iPhone") return Smartphone;
+  if (device === "Android" || device === "iPhone" || device === "iPad") return Smartphone;
   if (device === "Windows" || device === "Mac") return Laptop;
   return Monitor;
 }
@@ -250,13 +89,12 @@ function exportCSV(records) {
     "Device",
     "Platform",
     "IP Address",
-    "Location",
     "Date & Time",
     "Status",
     "Failure Reason",
   ];
 
-  const escapeCSV = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+  const escapeCSV = (value) => `"${String(csvSafe(value) ?? "").replace(/"/g, '""')}"`;
 
   const rows = records.map((record) => [
     record.id,
@@ -264,7 +102,6 @@ function exportCSV(records) {
     record.device,
     record.platform,
     record.ip,
-    record.location,
     formatDateTime(record.date),
     record.status,
     record.failureReason || "N/A",
@@ -424,7 +261,6 @@ function AuthDetailsModal({ record, onClose }) {
             <DetailField label="Platform" value={record.platform} />
             <DetailField label="Operating System" value={record.os} />
             <DetailField label="Browser / App" value={record.browser} />
-            <DetailField label="App Version" value={record.appVersion} />
           </section>
 
           <section>
@@ -433,23 +269,6 @@ function AuthDetailsModal({ record, onClose }) {
             </h4>
 
             <DetailField label="IP Address" value={record.ip} />
-            <DetailField label="Location" value={record.location} />
-          </section>
-
-          <section>
-            <h4 className="mb-2 text-sm font-semibold text-slate-800">
-              Session Information
-            </h4>
-
-            <DetailField label="Session ID" value={record.sessionId} />
-            <DetailField
-              label="Session Created"
-              value={
-                record.status === "Success"
-                  ? formatDateTime(record.date)
-                  : "No session created"
-              }
-            />
           </section>
 
           <div className="rounded-lg border border-amber-100 bg-amber-50 p-3">
@@ -781,179 +600,39 @@ function AuthSortPopup({ sortOrder, setSortOrder, onClose }) {
 }
 
 // =====================================================
-// ACTIVE SESSION CARD
-// =====================================================
-
-function SessionCard({ session }) {
-  const DeviceIcon = getDeviceIcon(session.device);
-
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-600">
-            <DeviceIcon size={19} />
-          </div>
-
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-slate-800">
-              {session.device}
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500">{session.platform}</p>
-          </div>
-        </div>
-
-        {session.current ? (
-          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
-            Current
-          </span>
-        ) : (
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-            Active
-          </span>
-        )}
-      </div>
-
-      <div className="mt-4 space-y-2 border-t border-slate-100 pt-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-slate-500">Session ID</span>
-          <span className="text-xs font-medium text-slate-700">
-            {session.id}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-slate-500">Login Method</span>
-          <span className="text-xs font-medium text-slate-700">
-            {session.loginMethod}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-slate-500">Operating System</span>
-          <span className="text-xs font-medium text-slate-700">
-            {session.os}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-slate-500">IP Address</span>
-          <span className="text-xs font-medium text-slate-700">
-            {session.ip}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-slate-500">Location</span>
-          <span className="text-right text-xs font-medium text-slate-700">
-            {session.location}
-          </span>
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs text-slate-500">Last Activity</span>
-          <span className="text-right text-xs font-medium text-slate-700">
-            {session.lastActivity}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// =====================================================
 // MAIN AUTHENTICATION HISTORY COMPONENT
 // =====================================================
 
-export default function AuthenticationHistory() {
-  const [records] = useState(AUTH_DATA);
-  const [sessions] = useState(SESSION_DATA);
-
+export default function AuthenticationHistory({ userId }) {
+  const act = useAct();
   const [search, setSearch] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [sortOrder, setSortOrder] = useState("latest");
+  const [filters, setFilters] = useState(EMPTY);
+  const [appliedFilters, setAppliedFilters] = useState(EMPTY);
 
-  const initialFilters = {
-    methods: [],
-    status: "All",
-    platform: "All",
-    device: "All",
-    from: "",
-    to: "",
-  };
+  const q = useDebounced(search, 300);
+  const query = { ...appliedFilters, q, sort: sortOrder };
+  const key = JSON.stringify(query);
+  // A page number belongs to one search; any change to the search starts again at page 1.
+  const [paging, setPaging] = useState({ key, page: 1 });
+  const page = paging.key === key ? paging.page : 1;
 
-  const [filters, setFilters] = useState(initialFilters);
-  const [appliedFilters, setAppliedFilters] = useState(initialFilters);
+  const [result, reload, error] = useApi(
+    () => getUserLogins(userId, { ...query, page, limit: PAGE }),
+    [userId, key, page],
+  );
 
-  const filteredRecords = useMemo(() => {
-    const query = search.trim().toLowerCase();
+  if (error)
+    return <LoadError what="login history" error={error} retry={reload} />;
+  if (!result) return <Loading />;
 
-    return records
-      .filter((record) => {
-        const matchesSearch =
-          !query ||
-          record.id.toLowerCase().includes(query) ||
-          record.method.toLowerCase().includes(query) ||
-          record.device.toLowerCase().includes(query) ||
-          record.platform.toLowerCase().includes(query) ||
-          record.ip.toLowerCase().includes(query) ||
-          record.location.toLowerCase().includes(query);
-
-        const matchesMethod =
-          appliedFilters.methods.length === 0 ||
-          appliedFilters.methods.includes(record.method);
-
-        const matchesStatus =
-          appliedFilters.status === "All" ||
-          appliedFilters.status === record.status;
-
-        const matchesPlatform =
-          appliedFilters.platform === "All" ||
-          appliedFilters.platform === record.platform;
-
-        const matchesDevice =
-          appliedFilters.device === "All" ||
-          appliedFilters.device === record.device;
-
-        const recordDate = new Date(record.date);
-
-        const matchesFrom =
-          !appliedFilters.from ||
-          recordDate >= new Date(`${appliedFilters.from}T00:00:00`);
-
-        const matchesTo =
-          !appliedFilters.to ||
-          recordDate <= new Date(`${appliedFilters.to}T23:59:59`);
-
-        return (
-          matchesSearch &&
-          matchesMethod &&
-          matchesStatus &&
-          matchesPlatform &&
-          matchesDevice &&
-          matchesFrom &&
-          matchesTo
-        );
-      })
-      .sort((a, b) => {
-        const difference = new Date(a.date) - new Date(b.date);
-        return sortOrder === "latest" ? -difference : difference;
-      });
-  }, [records, search, appliedFilters, sortOrder]);
-
-  const successfulCount = records.filter(
-    (record) => record.status === "Success",
-  ).length;
-
-  const failedCount = records.filter(
-    (record) => record.status === "Failed",
-  ).length;
-
-  const lastSuccessfulLogin = [...records]
-    .filter((record) => record.status === "Success")
-    .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+  const { rows: records, total, summary } = result;
+  const offset = (page - 1) * PAGE;
+  const exportAll = async () =>
+    exportCSV(await fetchAll((p) => getUserLogins(userId, { ...query, ...p })));
 
   const activeFilterCount =
     appliedFilters.methods.length +
@@ -964,8 +643,8 @@ export default function AuthenticationHistory() {
     (appliedFilters.to ? 1 : 0);
 
   const clearFilters = () => {
-    setFilters(initialFilters);
-    setAppliedFilters(initialFilters);
+    setFilters(EMPTY);
+    setAppliedFilters(EMPTY);
     setFilterOpen(false);
   };
 
@@ -975,7 +654,7 @@ export default function AuthenticationHistory() {
           DASHBOARD CARDS
       ================================================= */}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">
@@ -985,7 +664,7 @@ export default function AuthenticationHistory() {
           </div>
 
           <p className="mt-3 text-2xl font-semibold text-slate-800">
-            {records.length}
+            {summary.total}
           </p>
 
           <p className="mt-1 text-xs text-slate-400">All recorded attempts</p>
@@ -1000,7 +679,7 @@ export default function AuthenticationHistory() {
           </div>
 
           <p className="mt-3 text-2xl font-semibold text-slate-800">
-            {successfulCount}
+            {summary.success}
           </p>
 
           <p className="mt-1 text-xs text-slate-400">Access granted</p>
@@ -1015,7 +694,7 @@ export default function AuthenticationHistory() {
           </div>
 
           <p className="mt-3 text-2xl font-semibold text-slate-800">
-            {failedCount}
+            {summary.failed}
           </p>
 
           <p className="mt-1 text-xs text-slate-400">Access denied</p>
@@ -1024,35 +703,18 @@ export default function AuthenticationHistory() {
         <div className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">
-              Active Sessions
-            </span>
-            <Monitor size={18} className="text-violet-600" />
-          </div>
-
-          <p className="mt-3 text-2xl font-semibold text-slate-800">
-            {sessions.length}
-          </p>
-
-          <p className="mt-1 text-xs text-slate-400">
-            Currently active sessions
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-slate-200 bg-white p-4 sm:col-span-2 xl:col-span-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
               Last Successful Login
             </span>
             <Clock3 size={18} className="text-amber-600" />
           </div>
 
           <p className="mt-3 text-sm font-semibold text-slate-800">
-            {lastSuccessfulLogin ? formatDate(lastSuccessfulLogin.date) : "N/A"}
+            {summary.lastLogin ? formatDate(summary.lastLogin) : "N/A"}
           </p>
 
           <p className="mt-1 text-xs text-slate-400">
-            {lastSuccessfulLogin
-              ? formatTime(lastSuccessfulLogin.date)
+            {summary.lastLogin
+              ? formatTime(summary.lastLogin)
               : "No successful login"}
           </p>
         </div>
@@ -1070,7 +732,7 @@ export default function AuthenticationHistory() {
             type="search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search authentication ID, method, device or IP..."
+            placeholder="Search method, device or IP..."
             className="!h-full !w-full !min-w-0 !border-0 !bg-transparent !p-0 !text-sm !text-slate-700 !outline-none !shadow-none placeholder:!text-slate-400 focus:!border-0 focus:!outline-none focus:!ring-0"
           />
 
@@ -1135,8 +797,8 @@ export default function AuthenticationHistory() {
 
           <button
             type="button"
-            onClick={() => exportCSV(filteredRecords)}
-            disabled={filteredRecords.length === 0}
+            onClick={() => act(exportAll)}
+            disabled={!total}
             className="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
             title="Export CSV"
           >
@@ -1217,13 +879,13 @@ export default function AuthenticationHistory() {
           </div>
 
           <span className="text-xs text-slate-500">
-            {filteredRecords.length} records
+            {total} records
           </span>
         </div>
 
         {/* Desktop Table */}
         <div className="hidden w-full overflow-x-auto md:block">
-          <table className="w-full min-w-[1050px] border-collapse text-left">
+          <table className="w-full min-w-[900px] border-collapse text-left">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50">
                 {[
@@ -1232,7 +894,6 @@ export default function AuthenticationHistory() {
                   "Device",
                   "Platform",
                   "IP Address",
-                  "Location",
                   "Date & Time",
                   "Status",
                   "Action",
@@ -1248,7 +909,7 @@ export default function AuthenticationHistory() {
             </thead>
 
             <tbody>
-              {filteredRecords.map((record, index) => {
+              {records.map((record, index) => {
                 const DeviceIcon = getDeviceIcon(record.device);
 
                 return (
@@ -1257,7 +918,7 @@ export default function AuthenticationHistory() {
                     className="border-b border-slate-100 transition hover:bg-slate-50/70 last:border-0"
                   >
                     <td className="px-4 py-4 text-xs text-slate-500">
-                      {index + 1}
+                      {offset + index + 1}
                     </td>
 
                     <td className="px-4 py-4">
@@ -1269,23 +930,16 @@ export default function AuthenticationHistory() {
                     <td className="px-4 py-4">
                       <div className="flex items-center gap-2 text-sm text-slate-700">
                         <DeviceIcon size={15} className="text-slate-400" />
-                        {record.device}
+                        {record.device || "Unknown"}
                       </div>
                     </td>
 
                     <td className="px-4 py-4 text-sm text-slate-600">
-                      {record.platform}
+                      {record.platform || "Unknown"}
                     </td>
 
                     <td className="px-4 py-4 font-mono text-xs text-slate-600">
-                      {record.ip}
-                    </td>
-
-                    <td className="px-4 py-4">
-                      <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                        <MapPin size={13} className="text-slate-400" />
-                        {record.location}
-                      </div>
+                      {record.ip || "-"}
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-4">
@@ -1319,7 +973,7 @@ export default function AuthenticationHistory() {
 
         {/* Mobile Cards */}
         <div className="space-y-3 p-3 md:hidden">
-          {filteredRecords.map((record, index) => {
+          {records.map((record, index) => {
             const DeviceIcon = getDeviceIcon(record.device);
 
             return (
@@ -1329,7 +983,7 @@ export default function AuthenticationHistory() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="text-xs text-slate-400">#{index + 1}</span>
+                    <span className="text-xs text-slate-400">#{offset + index + 1}</span>
 
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-800">
@@ -1349,28 +1003,21 @@ export default function AuthenticationHistory() {
                     <p className="text-xs text-slate-400">Device</p>
                     <div className="mt-1 flex items-center gap-1.5 text-xs font-medium text-slate-700">
                       <DeviceIcon size={14} />
-                      {record.device}
+                      {record.device || "Unknown"}
                     </div>
                   </div>
 
                   <div>
                     <p className="text-xs text-slate-400">Platform</p>
                     <p className="mt-1 text-xs font-medium text-slate-700">
-                      {record.platform}
+                      {record.platform || "Unknown"}
                     </p>
                   </div>
 
                   <div>
                     <p className="text-xs text-slate-400">IP Address</p>
                     <p className="mt-1 break-all font-mono text-xs font-medium text-slate-700">
-                      {record.ip}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs text-slate-400">Location</p>
-                    <p className="mt-1 text-xs font-medium text-slate-700">
-                      {record.location}
+                      {record.ip || "-"}
                     </p>
                   </div>
 
@@ -1395,7 +1042,7 @@ export default function AuthenticationHistory() {
           })}
         </div>
 
-        {filteredRecords.length === 0 && (
+        {records.length === 0 && (
           <div className="py-12 text-center">
             <LockKeyhole size={25} className="mx-auto text-slate-300" />
 
@@ -1404,7 +1051,9 @@ export default function AuthenticationHistory() {
             </h4>
 
             <p className="mt-1 text-xs text-slate-500">
-              Try changing your search or filters.
+              {summary.total
+                ? "Try changing your search or filters."
+                : "Logins are recorded from the day this feature went live."}
             </p>
 
             <button
@@ -1421,51 +1070,12 @@ export default function AuthenticationHistory() {
         )}
       </div>
 
-      {/* =================================================
-          ACTIVE SESSIONS
-      ================================================= */}
-
-      <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Monitor size={18} className="text-slate-500" />
-
-            <div>
-              <h3 className="text-sm font-semibold text-slate-800">
-                Active Sessions
-              </h3>
-
-              <p className="mt-0.5 text-xs text-slate-500">
-                Devices currently signed in to this account
-              </p>
-            </div>
-          </div>
-
-          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-            {sessions.length} Active
-          </span>
-        </div>
-
-        {sessions.length > 0 ? (
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {sessions.map((session) => (
-              <SessionCard key={session.id} session={session} />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-lg border border-dashed border-slate-200 py-8 text-center">
-            <Monitor size={22} className="mx-auto text-slate-300" />
-
-            <p className="mt-2 text-sm font-medium text-slate-600">
-              No active sessions
-            </p>
-
-            <p className="mt-1 text-xs text-slate-400">
-              No devices are currently signed in.
-            </p>
-          </div>
-        )}
-      </div>
+      <Pager
+        page={page}
+        limit={PAGE}
+        total={total}
+        onPage={(next) => setPaging({ key, page: next })}
+      />
 
       {/* =================================================
           MODALS

@@ -20,191 +20,17 @@ import {
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-// Illustrative demo data. Replace with API data when the business endpoint is ready.
-const MOCK_BUSINESSES = [
-  {
-    id: "BUS-1001",
-    name: "Joyn Retail Store",
-    email: "contact@joynretail.com",
-    salesCount: 128,
-    purchaseCount: 46,
-    partyCount: 32,
-    itemCount: 215,
-    teamCount: 3,
-    paymentCount: 86,
-    category: "Retailer",
-    businessType: "Retail Store",
-    city: "Gurugram",
-    status: "Active",
-    owner: {
-      name: "Pankaj Sharma",
-      phone: "+91 98765 43210",
-      email: "pankaj@example.com",
-      verified: true,
-      createdAt: "2026-11-18",
-      device: "Android registered",
-    },
-    business: {
-      gstNumber: "06ABCDE1234F1Z5",
-      phone: "+91 98765 43210",
-      address: "Sector 39, Gurugram",
-      joinedAt: "2026-11-18",
-      lastActivity: "22 Dec 2026, 04:35 PM",
-    },
-    teamMembers: [
-      { name: "Rahul Kumar", role: "Manager", phone: "+91 98765 11111" },
-      { name: "Amit Singh", role: "Staff", phone: "+91 98765 22222" },
-      { name: "Neha Sharma", role: "Accountant", phone: "+91 98765 33333" },
-    ],
-    backups: [{ date: "22 Dec 2026", status: "Successful", size: "2.4 MB" }],
-    createdAt: "2026-11-18T10:30:00Z",
-  },
-  {
-    id: "BUS-1002",
-    name: "Pankaj Electronics",
-    email: "pankaj.electronics@gmail.com",
-    salesCount: 86,
-    purchaseCount: 29,
-    partyCount: 18,
-    itemCount: 94,
-    teamCount: 2,
-    paymentCount: 54,
-    category: "Retailer",
-    businessType: "Electronics",
-    city: "Delhi",
-    status: "Active",
-    owner: {
-      name: "Pankaj Sharma",
-      phone: "+91 98765 43210",
-      email: "pankaj.electronics@gmail.com",
-      verified: true,
-      createdAt: "2026-10-04",
-      device: "Android registered",
-    },
-    business: {
-      gstNumber: "-",
-      phone: "+91 98765 43210",
-      address: "Delhi",
-      joinedAt: "2026-10-04",
-      lastActivity: "20 Dec 2026, 11:20 AM",
-    },
-    teamMembers: [
-      { name: "Amit Kumar", role: "Manager", phone: "+91 98765 11111" },
-      { name: "Rohit Verma", role: "Staff", phone: "+91 98765 22222" },
-    ],
-    backups: [],
-    createdAt: "2026-10-04T08:15:00Z",
-  },
-  {
-    id: "BUS-1003",
-    name: "Shree Ganesh Traders",
-    email: "hello@shreeganeshtraders.in",
-    salesCount: 214,
-    purchaseCount: 103,
-    partyCount: 57,
-    itemCount: 342,
-    teamCount: 5,
-    paymentCount: 164,
-    category: "Wholesaler",
-    businessType: "Trading",
-    city: "Noida",
-    status: "Active",
-    owner: {
-      name: "Amit Gupta",
-      phone: "+91 99887 66554",
-      email: "hello@shreeganeshtraders.in",
-      verified: true,
-      createdAt: "2026-08-22",
-      device: "Android registered",
-    },
-    business: {
-      gstNumber: "09ABCDE1234F1Z5",
-      phone: "+91 99887 66554",
-      address: "Noida, Uttar Pradesh",
-      joinedAt: "2026-08-22",
-      lastActivity: "21 Dec 2026, 02:15 PM",
-    },
-    teamMembers: [
-      { name: "Ravi Kumar", role: "Manager", phone: "+91 98765 11111" },
-      { name: "Sahil Jain", role: "Staff", phone: "+91 98765 22222" },
-    ],
-    backups: [{ date: "21 Dec 2026", status: "Successful", size: "4.8 MB" }],
-    createdAt: "2026-08-22T12:00:00Z",
-  },
-  {
-    id: "BUS-1004",
-    name: "Urban Fashion Hub",
-    email: "urbanfashion@example.com",
-    salesCount: 53,
-    purchaseCount: 21,
-    partyCount: 14,
-    itemCount: 76,
-    teamCount: 0,
-    paymentCount: 24,
-    category: "Retailer",
-    businessType: "Fashion",
-    city: "Delhi",
-    status: "Active",
-    owner: {
-      name: "Rohit Verma",
-      phone: "+91 98765 12345",
-      email: "urbanfashion@example.com",
-      verified: true,
-      createdAt: "2026-12-02",
-      device: "Not registered",
-    },
-    business: {
-      gstNumber: "-",
-      phone: "+91 98765 12345",
-      address: "Delhi",
-      joinedAt: "2026-12-02",
-      lastActivity: "18 Dec 2026, 10:20 AM",
-    },
-    teamMembers: [],
-    backups: [],
-    createdAt: "2026-12-02T09:45:00Z",
-  },
-  {
-    id: "BUS-1005",
-    name: "A1 Wholesale Mart",
-    email: "a1wholesale@example.com",
-    salesCount: 167,
-    purchaseCount: 88,
-    partyCount: 41,
-    itemCount: 189,
-    teamCount: 0,
-    paymentCount: 102,
-    category: "Wholesaler",
-    businessType: "Wholesale",
-    city: "Gurugram",
-    status: "Active",
-    owner: {
-      name: "A1 Mart Owner",
-      phone: "+91 98765 54321",
-      email: "a1wholesale@example.com",
-      verified: true,
-      createdAt: "2026-07-12",
-      device: "Not registered",
-    },
-    business: {
-      gstNumber: "-",
-      phone: "+91 98765 54321",
-      address: "Gurugram",
-      joinedAt: "2026-07-12",
-      lastActivity: "19 Dec 2026, 01:30 PM",
-    },
-    teamMembers: [],
-    backups: [],
-    createdAt: "2026-07-12T11:20:00Z",
-  },
-];
+import { api } from "../../../api";
+import { csvSafe, fmtDT, phoneText } from "../../../lib";
+import { Loading, useApi } from "../../ui";
+import LoadError from "../LoadError";
 
 const SORT_OPTIONS = [
   { value: "name", label: "Business name" },
-  { value: "salesCount", label: "Sales" },
-  { value: "purchaseCount", label: "Purchases" },
-  { value: "partyCount", label: "Parties" },
-  { value: "itemCount", label: "Items" },
+  { value: "sales", label: "Sales" },
+  { value: "purchases", label: "Purchases" },
+  { value: "parties", label: "Parties" },
+  { value: "items", label: "Items" },
   { value: "createdAt", label: "Created date" },
 ];
 
@@ -221,7 +47,7 @@ function formatDate(value) {
 }
 
 function csvCell(value) {
-  return `"${String(value ?? "").replace(/"/g, '""')}"`;
+  return `"${String(csvSafe(value) ?? "").replace(/"/g, '""')}"`;
 }
 
 function exportCsv(rows) {
@@ -241,10 +67,10 @@ function exportCsv(rows) {
       [
         business.name,
         business.email,
-        business.salesCount,
-        business.purchaseCount,
-        business.partyCount,
-        business.itemCount,
+        business.counts.sales,
+        business.counts.purchases,
+        business.counts.parties,
+        business.counts.items,
         formatDate(business.createdAt),
       ]
         .map(csvCell)
@@ -292,8 +118,6 @@ function DetailSection({ title, icon: Icon, children }) {
 
 function BusinessDetailsModal({ business, onClose }) {
   useEffect(() => {
-    if (!business) return;
-
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
@@ -309,28 +133,31 @@ function BusinessDetailsModal({ business, onClose }) {
     };
   }, [business, onClose]);
 
-  if (!business) return null;
-
-  const owner = business.owner || {};
-  const details = business.business || {};
-  const team = business.teamMembers || [];
-  const backups = business.backups || [];
+  // The list has the counts; owner, team and backup details load when the popup opens.
+  const [details, reload, error] = useApi(
+    () => api.business(business.id),
+    [business.id],
+  );
+  const owner = details?.owner || {};
+  const team = details?.team || [];
+  const backup = details?.backup;
+  const blocked = business.status === "BLOCKED";
 
   const usage = [
-    { label: "Sale invoices", value: business.salesCount, icon: Receipt },
+    { label: "Sale invoices", value: business.counts.sales, icon: Receipt },
     {
       label: "Purchase bills",
-      value: business.purchaseCount,
+      value: business.counts.purchases,
       icon: ShoppingBag,
     },
-    { label: "Items", value: business.itemCount, icon: Package },
-    { label: "Parties", value: business.partyCount, icon: Users },
+    { label: "Items", value: business.counts.items, icon: Package },
+    { label: "Parties", value: business.counts.parties, icon: Users },
     {
       label: "Team",
-      value: business.teamCount ?? team.length,
+      value: business.counts.team,
       icon: UserRound,
     },
-    { label: "Payments", value: business.paymentCount ?? 0, icon: CreditCard },
+    { label: "Payments", value: business.counts.payments, icon: CreditCard },
   ];
 
   return createPortal(
@@ -385,9 +212,9 @@ function BusinessDetailsModal({ business, onClose }) {
                 </h3>
                 <p className="mt-1 text-sm text-slate-500">
                   {[
-                    business.category || "Retailer",
-                    business.businessType || "Business",
-                    business.city || details.address,
+                    business.category,
+                    business.businessType,
+                    business.city,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -399,12 +226,12 @@ function BusinessDetailsModal({ business, onClose }) {
 
               <span
                 className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
-                  business.status === "Inactive"
-                    ? "bg-slate-100 text-slate-600"
+                  blocked
+                    ? "bg-red-50 text-red-700"
                     : "bg-emerald-50 text-emerald-700"
                 }`}
               >
-                {business.status || "Active"}
+                {blocked ? "Blocked" : "Active"}
               </span>
             </div>
           </div>
@@ -436,32 +263,32 @@ function BusinessDetailsModal({ business, onClose }) {
             </div>
           </section>
 
+          {error ? (
+            <LoadError what="business details" error={error} retry={reload} />
+          ) : !details ? (
+            <Loading />
+          ) : (
+            <>
           {/* Owner: one row per detail */}
           <div className="mb-4">
             <DetailSection title="Owner" icon={UserRound}>
               <DetailRow label="Name" value={owner.name} />
-              <DetailRow label="Phone" value={owner.phone} />
+              <DetailRow label="Phone" value={phoneText(owner.phone)} />
               <DetailRow
                 label="Email"
-                value={owner.email || business.email || "-"}
+                value={owner.email}
               />
               <DetailRow
                 label="Account verified"
-                value={
-                  owner.verified === undefined
-                    ? "—"
-                    : owner.verified
-                      ? "Yes"
-                      : "No"
-                }
+                value={owner.verified ? "Yes" : "No"}
               />
               <DetailRow
                 label="Account created"
-                value={formatDate(owner.createdAt || business.createdAt)}
+                value={formatDate(owner.joined)}
               />
               <DetailRow
                 label="Device"
-                value={owner.device || "Not registered"}
+                value={owner.pushDevice ? "Registered" : "Not registered"}
               />
             </DetailSection>
           </div>
@@ -469,22 +296,22 @@ function BusinessDetailsModal({ business, onClose }) {
           {/* Business: one row per detail */}
           <div className="mb-4">
             <DetailSection title="Business" icon={Store}>
-              <DetailRow label="GST number" value={details.gstNumber || "-"} />
+              <DetailRow label="GST number" value={details.gst} />
               <DetailRow
                 label="Business phone"
-                value={details.phone || owner.phone}
+                value={phoneText(details.phone)}
               />
               <DetailRow
                 label="Address"
-                value={details.address || business.city}
+                value={details.address || details.city}
               />
               <DetailRow
                 label="Joined"
-                value={formatDate(details.joinedAt || business.createdAt)}
+                value={formatDate(details.joined)}
               />
               <DetailRow
                 label="Last business activity"
-                value={details.lastActivity || "No activity yet"}
+                value={details.lastActive ? fmtDT(details.lastActive) : "No activity yet"}
               />
             </DetailSection>
           </div>
@@ -513,7 +340,7 @@ function BusinessDetailsModal({ business, onClose }) {
                         </div>
                       </div>
                       <p className="shrink-0 text-right text-xs text-slate-500">
-                        {member.phone || "—"}
+                        {phoneText(member.phone)}
                       </p>
                     </div>
                   ))}
@@ -528,31 +355,22 @@ function BusinessDetailsModal({ business, onClose }) {
 
           {/* Cloud backup */}
           <DetailSection title="Cloud backup" icon={Cloud}>
-            {backups.length > 0 ? (
-              <div className="divide-y divide-slate-100">
-                {backups.map((backup, index) => (
-                  <div
-                    key={`${backup.date}-${index}`}
-                    className="flex items-center justify-between gap-3 py-3 first:pt-3"
-                  >
-                    <div>
-                      <p className="text-sm font-medium text-slate-800">
-                        {backup.date || "Backup"}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Size: {backup.size || "—"}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-xs font-semibold text-emerald-700">
-                      {backup.status || "Available"}
-                    </span>
-                  </div>
-                ))}
-              </div>
+            {backup?.count ? (
+              <>
+                <DetailRow label="Backups" value={String(backup.count)} />
+                <DetailRow label="Last backup" value={fmtDT(backup.lastAt)} />
+                <DetailRow
+                  label="Total size"
+                  value={`${(backup.bytes / 1048576).toFixed(1)} MB`}
+                />
+                <DetailRow label="Last device" value={backup.lastDevice} />
+              </>
             ) : (
               <div className="py-4 text-sm text-slate-500">No backups yet.</div>
             )}
           </DetailSection>
+            </>
+          )}
         </div>
 
         {/* Fixed modal footer */}
@@ -571,55 +389,8 @@ function BusinessDetailsModal({ business, onClose }) {
   );
 }
 
-// Existing mobile business card - preserved
-function BusinessCard({ business, index, onViewBusiness }) {
-  return (
-    <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs text-slate-400">#{index + 1}</p>
-          <h4 className="mt-1 break-words text-sm font-semibold text-slate-800">
-            {business.name}
-          </h4>
-          <p className="mt-1 break-all text-xs text-slate-500">
-            {business.email}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => onViewBusiness?.(business)}
-          className="shrink-0 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          View
-        </button>
-      </div>
-
-      <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-4">
-        {[
-          ["Sales", business.salesCount],
-          ["Purchases", business.purchaseCount],
-          ["Parties", business.partyCount],
-          ["Items", business.itemCount],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <p className="text-xs text-slate-500">{label}</p>
-            <p className="mt-1 text-sm font-semibold tabular-nums text-slate-800">
-              {Number(value ?? 0).toLocaleString("en-IN")}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      <p className="mt-3 text-xs text-slate-500">
-        Created: {formatDate(business.createdAt)}
-      </p>
-    </article>
-  );
-}
-
 export default function BusinessTable({
-  businesses = MOCK_BUSINESSES,
-  onViewBusiness,
+  businesses,
 }) {
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("createdAt");
@@ -673,7 +444,7 @@ export default function BusinessTable({
           new Date(a.createdAt || 0).getTime() -
           new Date(b.createdAt || 0).getTime();
       } else {
-        result = Number(a[sortBy] ?? 0) - Number(b[sortBy] ?? 0);
+        result = a.counts[sortBy] - b.counts[sortBy];
       }
 
       return sortDir === "asc" ? result : -result;
@@ -686,7 +457,6 @@ export default function BusinessTable({
 
   const handleViewBusiness = (business) => {
     setSelectedBusiness(business);
-    onViewBusiness?.(business);
   };
 
   const closeBusinessModal = () => {
@@ -845,24 +615,24 @@ export default function BusinessTable({
                         {business.name}
                       </div>
                       <div className="mt-1 text-xs text-slate-500">
-                        {business.email}
+                        {business.email || "No email"}
                       </div>
                     </td>
 
                     <td className="px-4 py-4 text-sm text-slate-700">
-                      {business.salesCount}
+                      {business.counts.sales}
                     </td>
 
                     <td className="px-4 py-4 text-sm text-slate-700">
-                      {business.purchaseCount}
+                      {business.counts.purchases}
                     </td>
 
                     <td className="px-4 py-4 text-sm text-slate-700">
-                      {business.partyCount}
+                      {business.counts.parties}
                     </td>
 
                     <td className="px-4 py-4 text-sm text-slate-700">
-                      {business.itemCount}
+                      {business.counts.items}
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-4 text-sm text-slate-600">

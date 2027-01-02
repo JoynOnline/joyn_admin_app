@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Btn, Card, Chip, Loading, Status } from "../ui";
-import { fmtDMY } from "../../lib";
+import { Card, Loading, Status } from "../ui";
+import { fmtDMY, phoneText } from "../../lib";
+import LoadError from "./LoadError";
+import Pager from "./Pager";
 
 const initials = (name) =>
-  name
+  (name || "?")
     .split(/\s+/)
     .map((part) => part[0])
     .slice(0, 2)
@@ -18,7 +20,7 @@ function Actions({ user }) {
     <div className="users-actions">
       <button
         className="users-more"
-        aria-label={`Actions for ${user.name}`}
+        aria-label={`Actions for ${user.name || "unnamed user"}`}
         onClick={(event) => {
           event.stopPropagation();
           setOpen(!open);
@@ -29,8 +31,12 @@ function Actions({ user }) {
       {open && (
         <div className="users-menu">
           <Link to={`/users/${user.id}`}>View User Details</Link>
-          <button disabled={!user.businesses}>View Businesses</button>
-          <button>Activity History</button>
+          {user.businesses ? (
+            <Link to={`/users/${user.id}?tab=businesses`}>View Businesses</Link>
+          ) : (
+            <button disabled>View Businesses</button>
+          )}
+          <Link to={`/users/${user.id}?tab=activity`}>Activity History</Link>
           <button disabled>Block / Unblock User</button>
         </div>
       )}
@@ -53,8 +59,6 @@ export default function UsersTable({
 }) {
   const sort = (key) =>
     onSort(key, sortBy === key && sortDir === "asc" ? "desc" : "asc");
-  const from = total ? (page - 1) * limit + 1 : 0;
-  const to = Math.min(page * limit, total);
   const sortable = (label, key) => (
     <button className="users-sort" onClick={() => sort(key)}>
       {label}
@@ -72,11 +76,7 @@ export default function UsersTable({
       {loading && !rows ? (
         <Loading />
       ) : error ? (
-        <div className="users-state" role="alert">
-          <b>Could not load users</b>
-          <span>{error.message}</span>
-          <Btn onClick={retry}>Try again</Btn>
-        </div>
+        <LoadError what="users" error={error} retry={retry} />
       ) : !rows?.length ? (
         <div className="users-state">
           <b>No users found</b>
@@ -103,19 +103,15 @@ export default function UsersTable({
                   <td>
                     <Link className="users-person" to={`/users/${user.id}`}>
                       <span className="users-avatar">
-                        {user.avatar ? (
-                          <img src={user.avatar} alt="" />
-                        ) : (
-                          initials(user.name)
-                        )}
+                        {initials(user.name)}
                       </span>
                       <span>
-                        <b>{user.name}</b>
-                        <small>{user.email}</small>
+                        <b>{user.name || "Unnamed user"}</b>
+                        <small>{user.email || "No email"}</small>
                       </span>
                     </Link>
                   </td>
-                  <td>{user.phone || "-"}</td>
+                  <td>{phoneText(user.phone)}</td>
                   <td>{n(user.businesses)}</td>
                   <td>{fmtDMY(user.registeredAt)}</td>
                   <td>
@@ -130,21 +126,7 @@ export default function UsersTable({
           </table>
         </div>
       )}
-      {total > 0 && (
-        <div className="users-pager">
-          <span className="mute">
-            {from}-{to} of {n(total)}
-          </span>
-          <div>
-            <Btn disabled={page <= 1} onClick={() => onPage(page - 1)}>
-              Previous
-            </Btn>
-            <Btn disabled={to >= total} onClick={() => onPage(page + 1)}>
-              Next
-            </Btn>
-          </div>
-        </div>
-      )}
+      <Pager page={page} limit={limit} total={total} onPage={onPage} />
     </Card>
   );
 }

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Btn, Icon } from "../../components/ui";
+import { Btn, Icon, useAct } from "../../components/ui";
 import UserStatsCards from "../../components/users/UserStatsCards";
 import UsersTable from "../../components/users/UsersTable";
 import { useUsers } from "../../hooks/useUsers";
-import { listUsers } from "../../services/userService";
-import { downloadCsv, fmtDMY } from "../../lib";
+import { useDebounced } from "../../hooks/useDebounced";
+import { fetchAll, listUsers } from "../../services/userService";
+import { csvSafe, downloadCsv, fmtDMY } from "../../lib";
 import "../../users.css";
 
 const initial = {
@@ -29,7 +30,7 @@ const filterFields = [
   {
     key: "status",
     label: "Account Status",
-    options: ["All", "Active", "Blocked", "Inactive"],
+    options: ["All", "Active", "Inactive"],
   },
   {
     key: "businesses",
@@ -39,7 +40,7 @@ const filterFields = [
   {
     key: "loginMethod",
     label: "Login Method",
-    options: ["All", "Google", "Apple", "Phone"],
+    options: ["All", "Google", "Phone"],
   },
   {
     key: "emailVerification",
@@ -102,7 +103,9 @@ export default function UsersPage() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
   const sortWrapRef = useRef(null);
-  const [result, reload, error] = useUsers(filters);
+  const act = useAct();
+  const q = useDebounced(filters.q, 300);
+  const [result, reload, error] = useUsers({ ...filters, q });
 
   useEffect(() => {
     if (filters.page !== 1) {
@@ -205,7 +208,9 @@ export default function UsersPage() {
   ].filter(Boolean).length;
 
   const exportCsv = async () => {
-    const all = await listUsers({ ...filters, page: 1, limit: 1000 });
+    const rows = await fetchAll((paging) =>
+      listUsers({ ...filters, ...paging }),
+    );
     downloadCsv(
       "users.csv",
       [
@@ -219,9 +224,9 @@ export default function UsersPage() {
         "Email verified",
         "Mobile verified",
       ],
-      all.rows.map((user) => [
-        user.name,
-        user.email,
+      rows.map((user) => [
+        csvSafe(user.name),
+        csvSafe(user.email),
         user.phone,
         user.businesses,
         fmtDMY(user.registeredAt),
@@ -426,7 +431,7 @@ export default function UsersPage() {
           )}
         </div>
 
-        <Btn onClick={exportCsv}>Export CSV</Btn>
+        <Btn onClick={() => act(exportCsv)}>Export CSV</Btn>
       </div>
 
       <UsersTable

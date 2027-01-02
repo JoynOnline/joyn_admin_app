@@ -2,34 +2,19 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useOutletContext, useParams, Link } from 'react-router-dom'
 import { api, MOCK } from '../api'
 import { Btn, Card, Chip, Chips, Grid, Kpi, Listing, Loading, Mono, Row, Status, Table, useAct, useApi, useMobile } from '../components/ui'
-import { downloadCsv, fmtDMY, fmtDT, rel } from '../lib'
+import { csvSafe as safe, downloadCsv, fmtDMY, fmtDT, phoneText, rel } from '../lib'
+import { useDebounced } from '../hooks/useDebounced'
 import '../tenants.css'
 
 const PAGE = 20
 const STATUS = ['All', 'Active', 'Blocked']
 const n = (v) => (v == null ? 0 : Number(v)).toLocaleString('en-IN')
 
-// 9812582105 -> +91 98125 82105. Never cut off, never wrapped.
-function phoneText(p) {
-  if (!p) return '-'
-  const d = String(p).replace(/\D/g, '')
-  const t = d.length === 12 && d.startsWith('91') ? d.slice(2) : d
-  return t.length === 10 ? `+91 ${t.slice(0, 5)} ${t.slice(5)}` : String(p)
-}
 const Num = ({ v }) => <span className="nw">{v}</span>
 const Phone = ({ v }) => <Num v={phoneText(v)} />
 const ago = (d) => (d ? rel(d) : 'No activity yet')
 const size = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB')
 const place = (t) => [t.city, t.state].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ')
-
-// A spreadsheet treats a cell starting with = + - @ as a formula. Business names are typed by users, so neutralise them.
-const safe = (v) => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) && !/^\+?[\d\s]+$/.test(v) ? "'" + v : v)
-
-function useDebounced(value, ms) {
-  const [v, setV] = useState(value)
-  useEffect(() => { const t = setTimeout(() => setV(value), ms); return () => clearTimeout(t) }, [value, ms])
-  return v
-}
 
 function Fail({ error, retry }) {
   return (

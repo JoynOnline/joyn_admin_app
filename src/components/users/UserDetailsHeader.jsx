@@ -1,5 +1,5 @@
 import { Chip, Row, Status } from "../ui";
-import { fmtDMY } from "../../lib";
+import { fmtDMY, phoneText } from "../../lib";
 
 const initials = (name) =>
   (name || "?")
@@ -14,18 +14,21 @@ export default function UserDetailsHeader({ user }) {
     <section className="card users-detail-header">
       <div className="users-detail-identity">
         <span className="users-avatar users-avatar-lg">
-          {user.avatar ? <img src={user.avatar} alt="" /> : initials(user.name)}
+          {initials(user.name)}
         </span>
         <div>
-          <h2>{user.fullName || user.name}</h2>
-          <p className="mute">{user.email}</p>
+          <h2>{user.name || "Unnamed user"}</h2>
+          <p className="mute">{user.email || "No email"}</p>
         </div>
         <Status s={user.status} />
       </div>
       <div className="users-detail-grid">
-        <Row label="User ID">#{user.id}</Row>
-        <Row label="Mobile Number">{user.phone || "-"}</Row>
+        <Row label="User ID"><span title={user.id}>#{String(user.id).slice(0, 8)}</span></Row>
+        <Row label="Mobile Number">{phoneText(user.phone)}</Row>
         <Row label="Registration Date">{fmtDMY(user.registeredAt)}</Row>
+        <Row label="Last Active">
+          {user.lastActive ? fmtDMY(user.lastActive) : "No activity yet"}
+        </Row>
         <Row label="Login Method">{user.loginMethod || "-"}</Row>
         <Row label="Email Verification">
           <Chip k={user.emailVerified ? "ok" : ""}>

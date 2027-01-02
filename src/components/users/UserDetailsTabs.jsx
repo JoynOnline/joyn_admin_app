@@ -1,56 +1,65 @@
-import { useState } from "react";
-import { Card } from "../ui";
+import { useSearchParams } from "react-router-dom";
+import { Card, Loading, useApi } from "../ui";
+import { getUserBusinesses } from "../../services/userService";
+import LoadError from "./LoadError";
 import BusinessTable from "./UserDetailTabs/BusinessTable";
 import ActivityHistory from "./UserDetailTabs/ActivityHistory";
 import AuthenticationHistory from "./UserDetailTabs/AuthenticationHistory";
 import UserOverview from "./UserDetailTabs/UserOverview";
 
 const tabs = [
-  "Overview",
-  "Businesses",
-  "Activity History",
-  "Authentication History",
-  // "Account History",
+  ["overview", "Overview"],
+  ["businesses", "Businesses"],
+  ["activity", "Activity History"],
+  ["logins", "Authentication History"],
 ];
 
-export default function UserDetailsTabs({ user, onViewBusiness }) {
-  const [active, setActive] = useState(tabs[0]);
+export default function UserDetailsTabs({ user }) {
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get("tab");
+  const active = tabs.some(([key]) => key === wanted) ? wanted : "overview";
+  // Loaded once and shared by the Overview and Businesses tabs.
+  const [businesses, reload, error] = useApi(
+    () => getUserBusinesses(user.id),
+    [user.id],
+  );
 
   return (
     <Card className="users-tabs-card">
       <div className="users-tabs" role="tablist" aria-label="User details">
-        {tabs.map((tab) => (
+        {tabs.map(([key, label]) => (
           <button
-            key={tab}
+            key={key}
             type="button"
             role="tab"
-            aria-selected={active === tab}
-            className={active === tab ? "active" : ""}
-            onClick={() => setActive(tab)}
+            aria-selected={active === key}
+            className={active === key ? "active" : ""}
+            onClick={() => setParams({ tab: key }, { replace: true })}
           >
-            {tab}
+            {label}
           </button>
         ))}
       </div>
 
       <div className="users-tab-content">
-        {active === "Overview" && <UserOverview user={user} />}
-        {active === "Businesses" && (
-          <BusinessTable onViewBusiness={onViewBusiness} />
+        {active === "overview" && (
+          <UserOverview
+            user={user}
+            businesses={businesses}
+            businessesError={error}
+            retryBusinesses={reload}
+          />
         )}
-
-        {active === "Activity History" && <ActivityHistory />}
-
-        {active === "Authentication History" && <AuthenticationHistory />}
-
-        {active === "Account History" && (
-          <>
-            <h3>Account History</h3>
-            <p className="mute">
-              Account-related records will be displayed here.
-            </p>
-          </>
-        )}
+        {active === "businesses" &&
+          (error ? (
+            <LoadError what="businesses" error={error} retry={reload} />
+          ) : !businesses ? (
+            <Loading />
+          ) : (
+            <BusinessTable businesses={businesses} />
+          ))}
+        {active === "activity" && <ActivityHistory userId={user.id} />}
+        {active === "logins" && <AuthenticationHistory userId={user.id} />}
       </div>
     </Card>
   );
